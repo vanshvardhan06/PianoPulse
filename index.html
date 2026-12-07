@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Virtual Piano Challenge</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <div class="app-shell">
+    <!-- Top Header -->
+    <div class="top-bar">
+      <div class="brand">
+        <span>Virtual Piano Challenge</span>
+        <span class="badge" id="active-mode-badge">Menu</span>
+      </div>
+      <div class="controls-row">
+        <select id="instrument-select" title="Select Instrument Tone">
+          <option value="piano">Grand Piano</option>
+          <option value="synth">Electric Synth</option>
+          <option value="retro">8-Bit Retro</option>
+          <option value="flute">Soft Flute</option>
+        </select>
+        <label class="audio-control" for="volume-control">
+          <span>Volume</span>
+          <input id="volume-control" type="range" min="0" max="100" value="72" aria-label="Master volume" />
+          <output id="volume-value" for="volume-control">72%</output>
+        </label>
+        <label class="audio-control" for="reverb-control">
+          <span>Reverb</span>
+          <input id="reverb-control" type="range" min="0" max="50" value="16" aria-label="Reverb amount" />
+          <output id="reverb-value" for="reverb-control">16%</output>
+        </label>
+        <button id="toggle-hints-btn" type="button">Hints: ON</button>
+        <button id="menu-btn" type="button" style="display:none;">Main Menu</button>
+      </div>
+    </div>
+
+    <!-- SCREEN 1: START / MODE SELECTION -->
+    <div id="start-screen" class="screen active">
+      <div class="hero">
+        <h1>Virtual Piano Challenge</h1>
+        <p>
+          Listen to the musical sequence, watch the keys light up, and repeat the melody using your mouse or computer keyboard. Choose a game mode below to begin.
+        </p>
+      </div>
+
+      <div class="mode-grid">
+        <!-- Mode 1: Classic Memory -->
+        <div class="mode-card">
+          <div>
+            <h3>1. Classic Memory Mode</h3>
+            <p>
+              Simon-style musical memory test. Each level adds one new note to the sequence. Clear all 10 levels to win.
+            </p>
+          </div>
+          <button class="primary" onclick="startClassicMode()">Play Classic Mode</button>
+        </div>
+
+        <!-- Mode 2: Song Challenge -->
+        <div class="mode-card">
+          <div>
+            <h3>2. Song Challenge Mode</h3>
+            <p>
+              Practice any song with guided glowing keys, play each tune twice in the challenge, or record your own custom melody.
+            </p>
+          </div>
+          <div class="song-picker-box">
+            <select id="song-select"></select>
+            <div class="song-actions">
+              <button class="primary" onclick="startSongMode()">Play Song</button>
+              <button type="button" onclick="startSongPracticeMode()">Practice</button>
+              <button type="button" onclick="openSongCreator()">+ Create</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mode 3: Free Play / Jam -->
+        <div class="mode-card">
+          <div>
+            <h3>3. Free Play / Jam Mode</h3>
+            <p>
+              No rules, no score, and no game over. Practice melodies freely, test instruments, and hold Spacebar for sustain.
+            </p>
+          </div>
+          <button class="primary" onclick="startFreePlayMode()">Open Free Piano</button>
+        </div>
+      </div>
+
+      <p class="footer-tip">
+        Keyboard Controls: <strong>A W S E D F T G Y H U J K</strong> for C4–C5; hold <strong>Shift</strong> with A–J for C3–B3 &bull; Hold <strong>Spacebar</strong> for Sustain Pedal
+      </p>
+    </div>
+
+    <!-- SCREEN 2: GAMEPLAY -->
+    <div id="game-screen" class="screen">
+      <div class="hud-bar" id="hud-bar">
+        <div class="hud-card">
+          <div class="hud-label">Score</div>
+          <div class="hud-value" id="score-val">0</div>
+        </div>
+        <div class="hud-card">
+          <div class="hud-label">High Score</div>
+          <div class="hud-value gold" id="highscore-val">0</div>
+        </div>
+        <div class="hud-card">
+          <div class="hud-label" id="progress-label">Level</div>
+          <div class="hud-value" id="progress-val">1 / 10</div>
+        </div>
+        <div class="hud-card">
+          <div class="hud-label">Streak</div>
+          <div class="hud-value" id="streak-val">0</div>
+        </div>
+      </div>
+
+      <div class="stage-header">
+        <div class="visualizer" id="visualizer"></div>
+        <div class="status-text" id="status-text">Ready</div>
+        <div class="sequence-dots" id="sequence-dots"></div>
+      </div>
+
+      <div class="piano-wrapper">
+        <div class="piano" id="piano"></div>
+      </div>
+
+      <div class="footer-tip" id="gameplay-tip">
+        Click the piano keys, or use <strong>A–K</strong> for C4–C5 and <strong>Shift+A–J</strong> for the lower octave.
+      </div>
+    </div>
+
+    <!-- SCREEN 3: WIN / GAME OVER -->
+    <div id="result-screen" class="screen">
+      <div class="result-box">
+        <h2 id="result-title">Game Over</h2>
+        <p id="result-subtitle" style="color: var(--text-muted); margin-top: 6px;"></p>
+
+        <div class="result-stats" id="result-stats">
+          <div>
+            <div class="hud-label">Final Score</div>
+            <div class="hud-value" id="final-score">0</div>
+          </div>
+          <div>
+            <div class="hud-label">Best Score</div>
+            <div class="hud-value gold" id="final-best">0</div>
+          </div>
+          <div>
+            <div class="hud-label">Reached</div>
+            <div class="hud-value" id="final-level">Level 1</div>
+          </div>
+        </div>
+
+        <div class="result-actions">
+          <button class="primary" id="play-again-btn">Play Again</button>
+          <button type="button" onclick="showScreen('start-screen')">Change Mode</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Song Creator Modal -->
+  <div class="modal-backdrop" id="creator-modal">
+    <div class="modal-card">
+      <h3>Create Custom Song</h3>
+      <p style="font-size: 0.86rem; color: var(--text-muted);">
+        Type a song name and press piano keys on your keyboard (A–K; hold Shift for the lower octave) to record up to 40 notes.
+      </p>
+      <input type="text" id="custom-song-name" placeholder="e.g., My Custom Tune" maxlength="30" />
+      <div class="recorded-notes-box" id="recorded-notes-box">
+        <span style="color: var(--text-muted); font-size: 0.82rem;">Press A–K (hold Shift for the lower octave) to record notes...</span>
+      </div>
+      <div class="result-actions">
+        <button type="button" class="danger" onclick="clearRecordedNotes()">Clear</button>
+        <button type="button" onclick="closeSongCreator()">Cancel</button>
+        <button type="button" class="primary" onclick="saveCustomSong()">Save Song</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
